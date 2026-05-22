@@ -94,3 +94,5 @@ jobs:
           tags: |
             ${{ secrets.DOCKERHUB_USERNAME }}/payment-service:${{ steps.vars.outputs.TAG }}
             ${{ secrets.DOCKERHUB_USERNAME }}/payment-service:${{ github.sha }}
+
+# ponovni test
