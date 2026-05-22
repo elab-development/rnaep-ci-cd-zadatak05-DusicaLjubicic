@@ -1,0 +1,48 @@
+name: CD - Build and Push Docker Image
+
+
+on:
+  push:
+    branches:
+      - develop
+      - main
+
+jobs:
+  
+  run-ci:
+    name: Run CI Tests First
+    uses: ./.github/workflows/ci.yml
+
+  build-and-push:
+    name: Build and Push to DockerHub
+    runs-on: ubuntu-latest
+    needs: run-ci  
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Log in to DockerHub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Set image tag based on branch
+        id: vars
+        run: |
+          if [ "${{ github.ref_name }}" == "main" ]; then
+            echo "TAG=latest" >> $GITHUB_OUTPUT
+          else
+            echo "TAG=develop" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Build and push Docker image
+        uses: docker/build-push-action@v5
+        with:
+          context: ./payment
+          file: ./payment/Dockerfile
+          push: true
+          tags: |
+            ${{ secrets.DOCKERHUB_USERNAME }}/payment-service:${{ steps.vars.outputs.TAG }}
+            ${{ secrets.DOCKERHUB_USERNAME }}/payment-service:${{ github.sha }}
